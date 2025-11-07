@@ -1,0 +1,56 @@
+{
+  "name": "superrate",
+  "version": "0.1.0",
+  "description": "A flexible TypeScript rate limiting library with multiple storage adapters",
+  "keywords": [
+    "rate-limit",
+    "rate-limiting",
+    "throttle",
+    "redis",
+    "sqlite",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "debuggingdan",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "tsc -w",
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint:prettier": "prettier --check ./src",
+    "format:prettier": "prettier --write ./src",
+    "lint:eslint": "eslint .",
+    "format:eslint": "eslint --fix .",
+    "lint": "concurrently --kill-others-on-fail \"npm:lint:*\"",
+    "format": "pnpm lint:prettier && pnpm lint:eslint"
+  },
+  "dependencies": {
+    "redis": "^5.9.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/debug": "^4.1.12",
+    "@types/node": "^24.10.0",
+    "better-sqlite3": "^12.4.1",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.1",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.3",
+    "vitest": "^4.0.7"
+  }
+}

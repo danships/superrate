@@ -1,0 +1,65 @@
+---
+alwaysApply: true
+---
+
+# Superrate Project Basics
+
+## Project Overview
+
+**Superrate** is a flexible TypeScript rate limiting library with pluggable algorithms and storage adapters. Uses Strategy pattern (algorithms), Adapter pattern (stores), and Template Method pattern (`BaseRateLimitAlgorithm`).
+
+**Key Components**: `RateLimit` (orchestrator), Algorithms (extend `BaseRateLimitAlgorithm`), Stores (implement `RateLimitStore`), Types (centralized in `src/types.ts`).
+
+## Rate Limiting Algorithms
+
+1. **Sliding Window** (default) - `sliding-window.ts`: Tracks individual timestamps. Most accurate, higher memory.
+2. **Token Bucket** - `token-bucket.ts`: Tokens refill at constant rate, allows bursts. Uses bucket state.
+3. **Leaky Bucket** - `leaky-bucket.ts`: Processes at constant rate, queues excess. Requires `leakRate` config.
+4. **Fixed Window** - `fixed-window.ts`: Simple counter resets at intervals. Fast but allows boundary bursts.
+5. **Sliding Window Counter** - `sliding-window-counter.ts`: Weighted counts from current/previous windows. Good accuracy/performance balance.
+
+## Storage Adapters
+
+All stores implement `RateLimitStore` with methods: `getHits()`, `recordHit()`, `getBucketState()`, `setBucketState()`, `getWindowCounter()`, `setWindowCounter()`, `incrementWindowCounter()`, `reset()`, `cleanup()`.
+
+- **Memory** (`memory-store.ts`): Single-process, testing. Uses `Map` for hits/buckets/windows.
+- **SQLite** (`sqlite-store.ts`): Single-server persistence. Requires `better-sqlite3`, call `close()`.
+- **Redis** (`redis-store.ts`): Distributed apps. Uses ZSET for hits, hashes for state. Auto-expires (3600s). Requires `connect()`/`disconnect()`, checks `isOpen`.
+
+## Implementation Patterns
+
+**Algorithms**: Extend `BaseRateLimitAlgorithm`, implement `isHit()` and `trackHit()`, use `this.store` and `this.config`.
+
+**Stores**: Implement `RateLimitStore`, handle key namespacing, cleanup/expiration, connection lifecycle.
+
+**Time**: Use `Date.now()`, `windowStart = now - intervalMs`. Tests use `vi.useFakeTimers()`.
+
+## Testing
+
+Vitest framework, `*.test.ts` files. Use `vi.useFakeTimers()` and `vi.advanceTimersByTime()` for time manipulation. Test limits, boundaries, multi-key isolation, resets.
+
+## Code Style
+
+TypeScript strict mode, ESM modules, ES2022 target. PascalCase classes, camelCase methods, kebab-case files. Named exports only, full type safety.
+
+## Key Details
+
+- **RateLimit**: Default `"sliding-window"`, auto-calculates `leakRate = maxHits / (intervalMs / 1000)`, `attempt()` combines check+track.
+- **Windows**: Sliding = `now - intervalMs`, Fixed = `Math.floor(now / intervalMs) * intervalMs`, Counter = weighted previous + current.
+- **Redis**: Keys `rate_limit:hits:${key}`, `rate_limit:bucket:${key}`, `rate_limit:window:${key}`. Atomic `hIncrBy` for counters.
+- **Memory**: Inline cleanup in `getHits()`, separate maps, no expiration.
+
+## Adding Components
+
+**New Algorithm**: Create in `src/algorithms/`, extend `BaseRateLimitAlgorithm`, add to `RateLimit.createAlgorithm()` switch and `RateLimitAlgorithm` type, write tests.
+
+**New Store**: Create in `src/stores/`, implement `RateLimitStore`, export from `index.ts`, write tests.
+
+## Important Notes
+
+- All operations async (Promises)
+- Keys are user strings (IDs, IPs)
+- Redis uses atomic operations for concurrency
+- Memory store single-process only
+- Always `connect()`/`disconnect()` Redis, `close()` SQLite
+- Algorithm selected at construction time
